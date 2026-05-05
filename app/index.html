@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Practica 11 - Servidor de Aplicaciones</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Courier New', monospace;
+            background: #0d1117;
+            color: #58a6ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        .card {
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 2.5rem 3rem;
+            max-width: 560px;
+            text-align: center;
+            background: #161b22;
+            box-shadow: 0 0 30px rgba(88,166,255,0.08);
+        }
+        .badge {
+            display: inline-block;
+            background: #1f6feb;
+            color: #fff;
+            font-size: 0.7rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            padding: 3px 12px;
+            border-radius: 20px;
+            margin-bottom: 1.2rem;
+        }
+        h1 { font-size: 1.6rem; margin-bottom: 0.6rem; color: #e6edf3; }
+        p  { color: #8b949e; line-height: 1.7; margin-top: 0.8rem; }
+        .info {
+            margin-top: 1.8rem;
+            background: #0d1117;
+            border: 1px solid #21262d;
+            border-radius: 6px;
+            padding: 1rem 1.4rem;
+            text-align: left;
+            font-size: 0.85rem;
+        }
+        .info span { color: #3fb950; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="badge">Practica 11</div>
+        <h1>🐳 Servidor de Aplicaciones</h1>
+        <p>Este contenedor (<strong>webapp</strong>) es un servicio interno.<br>
+           No tiene puertos expuestos al host — solo es accesible<br>
+           a traves del balanceador <strong>nginx</strong>.</p>
+        <div class="info">
+            <div><span>container:</span> practica11_webapp</div>
+            <div><span>red:</span>       red_publica (interna)</div>
+            <div><span>acceso:</span>    solo via nginx upstream</div>
+            <div><span>puerto host:</span> ninguno expuesto</div>
+        </div>
+    </div>
+</body>
+</html>

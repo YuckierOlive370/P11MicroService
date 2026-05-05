@@ -1,0 +1,115 @@
+version: "3.9"
+
+# ====================  REDES  ================================
+networks:
+  red_publica:
+    driver: bridge
+  red_datos:
+    driver: bridge
+    internal: true   # Totalmente aislada del exterior
+  red_gestion:
+    driver: bridge   # Auxiliar para que pgadmin pueda arrancar
+
+# ====================  VOLUMENES  ============================
+volumes:
+  postgres_data:
+    driver: local
+  pgadmin_data:
+    driver: local
+
+# ====================  SERVICIOS  ============================
+services:
+
+  # ----------------------------------------------------------
+  # 1. BALANCEADOR DE CARGA / FRONTEND  (unico punto publico)
+  # ----------------------------------------------------------
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: practica11_nginx
+    restart: always
+    ports:
+      - "${NGINX_HOST_PORT}:80"
+    volumes:
+      - ./nginx/conf.d/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - red_publica
+    depends_on:
+      - webapp
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  # ----------------------------------------------------------
+  # 2. SERVIDOR DE APLICACION  (sin puertos expuestos al host)
+  # ----------------------------------------------------------
+  webapp:
+    image: nginx:1.25-alpine
+    container_name: practica11_webapp
+    restart: always
+    # !! Sin "ports:" -> inaccesible desde fuera de Docker !!
+    volumes:
+      - ./app/index.html:/usr/share/nginx/html/index.html:ro
+      - ./app/health.html:/usr/share/nginx/html/health.html:ro
+    networks:
+      - red_publica
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost/health.html"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  # ----------------------------------------------------------
+  # 3. BASE DE DATOS  (PostgreSQL con persistencia)
+  # ----------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: practica11_postgres
+    restart: always
+    environment:
+      POSTGRES_DB:       ${POSTGRES_DB}
+      POSTGRES_USER:     ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init/01_init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    networks:
+      - red_datos
+    # !! Sin "ports:" -> puerto 5432 NUNCA expuesto al host !!
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # ----------------------------------------------------------
+  # 4. PANEL ADMINISTRATIVO  (pgAdmin - solo via tunel SSH)
+  # ----------------------------------------------------------
+  pgadmin:
+    image: dpage/pgadmin4:8.14
+    container_name: practica11_pgadmin
+    restart: always
+    environment:
+      PGADMIN_DEFAULT_EMAIL:             ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD:          ${PGADMIN_DEFAULT_PASSWORD}
+      PGADMIN_CONFIG_SERVER_MODE:        "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks:
+      - red_datos      # Para conectarse a postgres
+      - red_gestion    # Para poder arrancar correctamente
+    ports:
+      - "127.0.0.1:5050:80"    # Solo loopback, invisible desde la red externa
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:80/"]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 60s
